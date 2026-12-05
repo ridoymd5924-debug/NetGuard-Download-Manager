@@ -217,6 +217,13 @@ pub struct Settings {
     /// adapter (its name as the system shows it, or one of its addresses), or none at all; ""
     /// lets the system choose.
     pub net_adapter: String,
+    /// Downloads → MultiLink (NetGuard's own): one download goes over several network adapters at
+    /// the same time (`mdm_engine::multilink`). Off by default. Not used while `net_adapter` pins
+    /// every connection to one adapter: the two ask for opposite things.
+    pub multilink: bool,
+    /// MultiLink: the adapters it may combine, by the name the system shows ("Ethernet",
+    /// "Wi-Fi"). Fewer than two: no MultiLink.
+    pub multilink_adapters: Vec<String>,
     /// "Use FTP in PASV mode": passive data connections (the client connects; works behind
     /// NAT), else active. Named anew when FTP arrived: `ftp_pasv` was saved as false while
     /// the box was greyed.
@@ -425,6 +432,8 @@ impl Default for Settings {
             dns_nextdns_id: String::new(),
             dns_fallback: false,
             net_adapter: String::new(),
+            multilink: false,
+            multilink_adapters: Vec::new(),
             ftp_passive: true,
             site_logins: Vec::new(),
             debrid_accounts: Vec::new(),
@@ -992,6 +1001,30 @@ pub fn own_route() -> mdm_engine::Route {
 
 /// How NetGuard downloads its own files: its engine, as itself, through the user's proxy, DNS and
 /// network adapter.
+impl Settings {
+    /// NetGuard MultiLink: the adapters a download goes over at once, as `Options::links`: each
+    /// chosen adapter that is there and has an address (one that is gone or has none is left
+    /// out), once each, in the order chosen. Empty when MultiLink is off or while one adapter is
+    /// pinned for every connection (`net_adapter`). The engine needs two to combine.
+    pub fn multilink_routes(
+        &self,
+        adapters: &[mdm_engine::net::Adapter],
+    ) -> Vec<mdm_engine::Route> {
+        if !self.multilink || !self.net_adapter.trim().is_empty() {
+            return Vec::new();
+        }
+        let mut routes = Vec::new();
+        for name in &self.multilink_adapters {
+            if let route @ mdm_engine::Route::Bound(_) = mdm_engine::net::route_for(name, adapters)
+                && !routes.contains(&route)
+            {
+                routes.push(route);
+            }
+        }
+        routes
+    }
+}
+
 pub fn own_net() -> mdm_engine::Options {
     let proxy = OWN_PROXY
         .read()
@@ -1335,5 +1368,85 @@ pub(crate) mod sealed {
                 serde_json::from_value(serde_json::json!({ "close_to_tray": false })).unwrap();
             assert!(!s.close_to_tray);
         }
+    }
+}
+
+#[cfg(test)]
+mod multilink_tests {
+    use super::Settings;
+    use mdm_engine::net::Adapter;
+
+    fn adapter(name: &str, v4: Option<[u8; 4]>) -> Adapter {
+        Adapter {
+            name: name.into(),
+            index: 1,
+            v4: v4.into_iter().map(Into::into).collect(),
+            v6: Vec::new(),
+            local_only: Vec::new(),
+        }
+    }
+
+    fn adapters() -> Vec<Adapter> {
+        vec![
+            adapter("Ethernet", Some([192, 168, 1, 20])),
+            adapter("Wi-Fi", Some([10, 0, 0, 7])),
+            adapter("Unplugged", None),
+        ]
+    }
+
+    fn on(names: &[&str]) -> Settings {
+        Settings {
+            multilink: true,
+            multilink_adapters: names.iter().map(|n| (*n).to_owned()).collect(),
+            ..Settings::default()
+        }
+    }
+
+    #[test]
+    fn it_is_off_by_default_and_an_old_settings_file_has_it_off() {
+        assert!(!Settings::default().multilink);
+        assert!(Settings::default().multilink_adapters.is_empty());
+        let old: Settings = serde_json::from_str(r#"{"max_connections": 8}"#).unwrap();
+        assert!(!old.multilink);
+        assert!(old.multilink_adapters.is_empty());
+        assert!(old.multilink_routes(&adapters()).is_empty());
+    }
+
+    #[test]
+    fn the_choice_is_saved_and_read_back() {
+        let s = on(&["Ethernet", "Wi-Fi"]);
+        let json = serde_json::to_string(&s).unwrap();
+        let back: Settings = serde_json::from_str(&json).unwrap();
+        assert!(back.multilink);
+        assert_eq!(back.multilink_adapters, ["Ethernet", "Wi-Fi"]);
+    }
+
+    #[test]
+    fn each_chosen_adapter_that_is_there_becomes_a_route_in_order() {
+        let routes = on(&["Wi-Fi", "Ethernet"]).multilink_routes(&adapters());
+        let labels: Vec<_> = routes.iter().map(|r| r.label().unwrap()).collect();
+        assert_eq!(labels, ["Wi-Fi", "Ethernet"]);
+    }
+
+    #[test]
+    fn a_missing_or_addressless_adapter_is_left_out_and_repeats_are_dropped() {
+        let routes = on(&["Ethernet", "Gone", "Unplugged", "ethernet", "Wi-Fi"])
+            .multilink_routes(&adapters());
+        let labels: Vec<_> = routes.iter().map(|r| r.label().unwrap()).collect();
+        assert_eq!(labels, ["Ethernet", "Wi-Fi"]);
+    }
+
+    #[test]
+    fn switched_off_nothing_is_combined() {
+        let mut s = on(&["Ethernet", "Wi-Fi"]);
+        s.multilink = false;
+        assert!(s.multilink_routes(&adapters()).is_empty());
+    }
+
+    #[test]
+    fn a_single_pinned_adapter_wins_over_multilink() {
+        let mut s = on(&["Ethernet", "Wi-Fi"]);
+        s.net_adapter = "Ethernet".into();
+        assert!(s.multilink_routes(&adapters()).is_empty());
     }
 }

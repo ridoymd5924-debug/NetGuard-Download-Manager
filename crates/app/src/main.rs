@@ -28,6 +28,7 @@ mod langpick;
 mod launch;
 mod list;
 mod model;
+mod multilinkdlg;
 mod native;
 mod netwatch;
 mod options;

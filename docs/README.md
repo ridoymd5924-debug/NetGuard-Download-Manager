@@ -26,6 +26,7 @@ These pages explain each part of the program. The tutorials walk through the thi
 ## Speed and connections
 
 - **[Connections and speed](connections-and-speed.md)** — the progress window, how NetGuard splits a file over several connections, resuming, and the Speed Limiter.
+- **[MultiLink](multilink.md)** — downloading one file through several network adapters at once (Ethernet with Wi-Fi, a phone tethered over USB): how it works, what it needs, and its limits.
 
 ## Video and torrents
 
