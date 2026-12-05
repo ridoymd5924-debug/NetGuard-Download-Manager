@@ -73,11 +73,10 @@ fn rows(adapters: &[Adapter], chosen: &[String]) -> Vec<Row> {
     let mut out: Vec<Row> = adapters
         .iter()
         .filter_map(|a| {
-            let ip = a
-                .v4
-                .first()
-                .map(ToString::to_string)
-                .or_else(|| a.v6.first().map(ToString::to_string));
+            let ip =
+                a.v4.first()
+                    .map(ToString::to_string)
+                    .or_else(|| a.v6.first().map(ToString::to_string));
             (ip.is_some() || is_chosen(&a.name)).then(|| Row {
                 name: a.name.clone(),
                 ip,
@@ -217,7 +216,11 @@ impl MultiLinkDialog {
                     !pinned,
                 );
                 let enabled = self.on && !pinned;
-                let label_color = if enabled { LIGHT_TEXT() } else { LIGHT_DISABLED() };
+                let label_color = if enabled {
+                    LIGHT_TEXT()
+                } else {
+                    LIGHT_DISABLED()
+                };
                 // i18n: MultiLink window: the list of network adapters to combine
                 text(
                     &p,
@@ -260,7 +263,11 @@ impl MultiLinkDialog {
                             Some(share(stat.speed, total)),
                             0.0,
                         );
-                        let color = if stat.up { LIGHT_TEXT() } else { LIGHT_DISABLED() };
+                        let color = if stat.up {
+                            LIGHT_TEXT()
+                        } else {
+                            LIGHT_DISABLED()
+                        };
                         winui::text_right(
                             &p,
                             o.x + 429.0,
