@@ -101,7 +101,7 @@ fn peers(lab: &LabServer) -> Vec<IpAddr> {
 #[tokio::test]
 async fn one_download_through_two_links_is_whole_and_uses_both() {
     if cfg!(target_os = "macos") || cfg!(windows) {
-    return;
+        return;
     }
     let lab = LabServer::start(Config::default()).await.unwrap();
     let dir = tempfile::tempdir().unwrap();
@@ -136,7 +136,7 @@ async fn one_download_through_two_links_is_whole_and_uses_both() {
 #[tokio::test]
 async fn a_link_that_cannot_connect_is_left_to_the_others() {
     if cfg!(target_os = "macos") || cfg!(windows) {
-    return;
+        return;
     }
     let lab = LabServer::start(Config::default()).await.unwrap();
     let dir = tempfile::tempdir().unwrap();
