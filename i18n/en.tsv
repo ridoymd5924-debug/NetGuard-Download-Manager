@@ -165,6 +165,9 @@
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: shown when there are no rules yet
 	A rule adds the new articles whose titles it matches, as they come.	A rule adds the new articles whose titles it matches, as they come.
+#. text in multilinkdlg.rs
+#. MultiLink window: a note under the status
+	A second network adds speed only when it reaches the internet by its own line, such as Ethernet with a phone tethered over USB. Two networks on the same router share one line. The server must also allow downloading in parts.	A second network adds speed only when it reaches the internet by its own line, such as Ethernet with a phone tethered over USB. Two networks on the same router share one line. The server must also allow downloading in parts.
 #. text in errors.rs
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 	a server on this computer sent the download elsewhere, which would not go through {adapter}	a server on this computer sent the download elsewhere, which would not go through {adapter}
@@ -547,7 +550,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Canada	Canada
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's progress window; text in remote.rs; button in the Scheduler window; button in the Add torrent window; button in the Download video window
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in multilinkdlg.rs; button in the Options window; button in a download's progress window; text in remote.rs; button in the Scheduler window; button in the Add torrent window; button in the Download video window
 #. button: stop downloading the update
 	Cancel	Cancel
 #. text in errors.rs
@@ -660,6 +663,9 @@
 	Choose a .torrent file	Choose a .torrent file
 #. text in langpick.rs
 	Choose a language	Choose a language
+#. text in multilinkdlg.rs
+#. MultiLink window: status: on, but fewer than two networks are chosen
+	Choose at least two connected networks.	Choose at least two connected networks.
 #. text in langpick.rs
 	Choose the language NetGuard Download Manager shows its windows in:	Choose the language NetGuard Download Manager shows its windows in:
 #. text in the Options window
@@ -701,6 +707,13 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Colombia	Colombia
+#. text in multilinkdlg.rs
+#. MultiLink window: the speed of all the networks together, then the figure
+	Combined speed:	Combined speed:
+#. text in multilinkdlg.rs
+#. MultiLink window: status: {n} networks are carrying downloads now
+#. {n} = a number (keep the braces as they are)
+	Combining {n} networks now.	Combining {n} networks now.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Comoros	Comoros
@@ -1917,6 +1930,9 @@
 	Mozambique	Mozambique
 #. text in errors.rs
 	much slower than the other connections; reconnecting	much slower than the other connections; reconnecting
+#. text in multilinkdlg.rs
+#. MultiLink window: status: switched off
+	MultiLink is off: the system chooses the route.	MultiLink is off: the system chooses the route.
 #. text in the download list (sizes, speeds, status)
 #. category name: audio files
 	Music	Music
@@ -2014,6 +2030,8 @@
 #. text in unix.rs
 #. Linux, at start, on the terminal: the libraries an X11 window needs aren't installed, so the window opens through Wayland instead, where menus can't be placed under what was clicked; {libraries} = their file names, left as they are
 	NetGuard Download Manager's X11 window needs {libraries}, which this system lacks: it opens on Wayland instead, where its menus may open away from their titles.	NetGuard Download Manager's X11 window needs {libraries}, which this system lacks: it opens on Wayland instead, where its menus may open away from their titles.
+#. window title in multilinkdlg.rs
+	NetGuard MultiLink	NetGuard MultiLink
 #. text in remote.rs
 #. remote control page (on a phone): no pairing code is shown in NetGuard; "Pair a device" is NetGuard's button
 	NetGuard shows no code now. Click Pair a device there first.	NetGuard shows no code now. Click Pair a device there first.
@@ -2024,6 +2042,8 @@
 	Network adapter:	Network adapter:
 #. text in errors.rs
 	network error	network error
+#. text in multilinkdlg.rs
+	Networks to combine:	Networks to combine:
 #. text in the Options window
 	Never show it on these sites:	Never show it on these sites:
 #. button in the Options window
@@ -2106,6 +2126,9 @@
 	No mail app opened.	No mail app opened.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	No mail app: the message is copied, paste it in your mail.	No mail app: the message is copied, paste it in your mail.
+#. text in multilinkdlg.rs
+#. MultiLink window: no network adapter with an address was found
+	No network is connected.	No network is connected.
 #. text in errors.rs
 	no peer sent the torrent's file list in time	no peer sent the torrent's file list in time
 #. text in the Add torrent window
@@ -2215,7 +2238,7 @@
 #. text in the Link grabber window
 #. Link grabber, a link's status: the server hasn't the file; {status} is the HTTP code (404)
 	Offline ({status})	Offline ({status})
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's Properties window; button in the Scheduler window; button in the Add torrent window
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in multilinkdlg.rs; button in the Options window; button in a download's Properties window; button in the Scheduler window; button in the Add torrent window
 	OK	OK
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -2246,6 +2269,9 @@
 	Once it is added, this window says so. Chrome may also ask by itself at its next start.	Once it is added, this window says so. Chrome may also ask by itself at its next start.
 #. text in the Options window
 	One address per line; * stands for any text: example.com/private/*	One address per line; * stands for any text: example.com/private/*
+#. text in multilinkdlg.rs
+#. MultiLink window: status: one network adapter is chosen for everything in Options, so nothing is combined
+	One network is chosen in Options \\u{2192} Proxy / Socks: MultiLink is not used.	One network is chosen in Options \\u{2192} Proxy / Socks: MultiLink is not used.
 #. option (radio button) in the Scheduler window
 	One-time downloading	One-time downloading
 #. text in the Link grabber window
@@ -2509,6 +2535,10 @@
 	Reading the torrent...	Reading the torrent...
 #. text in helpers.rs
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.
+#. text in multilinkdlg.rs
+#. MultiLink window: status: ready; new downloads will use {n} networks at once
+#. {n} = a number (keep the braces as they are)
+	Ready: new downloads use {n} networks at once.	Ready: new downloads use {n} networks at once.
 #. text in helpers.rs
 #. the helpers are downloaded, checked and ready; {list} = names and versions, e.g. "yt-dlp 2026.10.26, ffmpeg 9.0"
 	Ready: {list}	Ready: {list}
@@ -2519,6 +2549,9 @@
 #. text in a download's progress window
 #. column title: how much came from the peer
 	Received	Received
+#. text in multilinkdlg.rs
+#. MultiLink window: how much of the downloads running now came through the networks, then the figure
+	Received through them:	Received through them:
 #. text in a download's progress window
 #. the trailing ... means it is still going on: keep it
 	Receiving data...	Receiving data...
@@ -3656,6 +3689,8 @@
 #. text in the Options window
 #. \\n starts a new line: break lines where they fit the translation
 	Use proxy/socks from a browser's request if there are download errors /\nfor the downloads intercepted from the browser	Use proxy/socks from a browser's request if there are download errors /\nfor the downloads intercepted from the browser
+#. checkbox in multilinkdlg.rs
+	Use several networks at once (MultiLink)	Use several networks at once (MultiLink)
 #. checkbox in a download's progress window
 	Use Speed Limiter	Use Speed Limiter
 #. text in the Options window
@@ -3898,7 +3933,8 @@
 #. text in the Options window
 #. \\n starts a new line: break lines where they fit the translation
 	ZIP, 7Z, RAR, TAR, GZ and XZ; a split archive (.part1.rar, .7z.001) once\nevery volume is in. A file there already is kept: the new one is numbered.	ZIP, 7Z, RAR, TAR, GZ and XZ; a split archive (.part1.rar, .7z.001) once\nevery volume is in. A file there already is kept: the new one is numbered.
-#. text in the Options window
+#. text in multilinkdlg.rs; text in the Options window
+#. MultiLink window: a chosen network that has no address now (unplugged, a phone gone); {adapter} its name
 #. Options → Network adapter: an adapter with no address now (a VPN switched off, a cable out); {adapter} its name
 	{adapter} (not connected)	{adapter} (not connected)
 #. text in the Options window
@@ -4465,6 +4501,10 @@ menu	&Language...	&Language...
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
 menu	&Link grabber...	&Link grabber...
+#. menu command in the main window
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#. the trailing ... means it opens a window: keep it
+menu	&MultiLink...	&MultiLink...
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	&Options	&Options
