@@ -21,6 +21,13 @@
 - **Closing the window:** with "Keep running when closing the window" on, the X button never exits
   on Windows, whether or not a tray icon exists: only Exit does.
 
+- **MultiLink (new):** Downloads → MultiLink downloads one file through several network adapters at
+  the same time (Ethernet with Wi-Fi, a phone tethered over USB). Each connection of a download is
+  placed on one of the chosen adapters, a faster adapter takes more of the file, and one that keeps
+  failing is left to the others. The window shows each network's speed and the combined speed.
+  Off by default; it adds speed only where each adapter has its own line to the internet and the
+  server allows downloading in parts. See [docs/multilink.md](docs/multilink.md).
+
 Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 `.github/workflows/release.yml`).
 
