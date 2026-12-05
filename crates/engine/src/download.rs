@@ -1545,9 +1545,7 @@ fn link_set(
         }
     }
     if built.len() < 2 {
-        shared.event(
-            "MultiLink: fewer than two usable networks; downloading through one",
-        );
+        shared.event("MultiLink: fewer than two usable networks; downloading through one");
         return None;
     }
     let names: Vec<&str> = built.iter().map(|(l, ..)| l.as_str()).collect();
