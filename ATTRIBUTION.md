@@ -54,3 +54,10 @@ Arial) and each system's own file-type icons (the Windows shell's, macOS Finder'
 desktop's icon theme).
 
 MDM contains no artwork, text or code from Internet Download Manager (see the README).
+
+## NetGuard MultiLink
+
+NetGuard MultiLink (downloading through several network adapters at once) was written for this
+program's own engine after studying the MIT-licensed project Plexo
+(<https://github.com/anmolkapil/plexo>, Copyright (c) 2026 Anmol Kapil). No Plexo code is
+included; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

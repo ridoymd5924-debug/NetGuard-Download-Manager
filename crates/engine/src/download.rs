@@ -101,6 +101,12 @@ pub struct Options {
     /// Options → Proxy / Socks → Network adapter (#35): the adapter every connection goes
     /// through, or none at all.
     pub route: crate::net::Route,
+    /// NetGuard MultiLink: the adapters one download goes through at the same time (each a
+    /// `Route::Bound`), its connections spread over them (`crate::multilink`). Fewer than two
+    /// usable ones: the download goes through `route` alone, as without MultiLink. `route`
+    /// should then be the first of them (the first request, which becomes connection 1, goes
+    /// through it). Empty: off (the default).
+    pub links: Vec<crate::net::Route>,
     /// A service account that unlocks this download's link first (#44, `crate::unlock`): asked
     /// before the first request and when the direct link dies. Not in the resume state (like
     /// the headers): whoever resumes gives it again.
@@ -221,6 +227,7 @@ impl Default for Options {
             hosts: Vec::new(),
             dns: Default::default(),
             route: Default::default(),
+            links: Vec::new(),
             unlocker: None,
             proxy: Proxy::None,
             global: None,
@@ -408,6 +415,15 @@ impl Error {
             Error::Refused(Refusal::Service { fault, .. }) => fault.retry_wait().is_some(),
             _ => false,
         }
+    }
+
+    /// A failure of the network a connection went through (it couldn't connect, went quiet, or was
+    /// cut), rather than of the server or the file: what makes a MultiLink adapter rest.
+    fn counts_against_link(&self) -> bool {
+        matches!(
+            self,
+            Error::Http(_) | Error::Net { .. } | Error::ShortBody | Error::Adapter(_)
+        )
     }
 
     /// A server turning this connection away while others work: its connection limit. FTP
@@ -1012,6 +1028,7 @@ impl Download {
             best_speed: Default::default(),
             flushing: Default::default(),
             held: Default::default(),
+            links: Default::default(),
         });
         let task = tokio::spawn(f(shared.clone(), cancel.clone()));
         Download {
@@ -1023,6 +1040,17 @@ impl Download {
 
     pub fn snapshot(&self) -> Snapshot {
         self.shared.snapshot()
+    }
+
+    /// NetGuard MultiLink: what each adapter has carried of this download so far, in the order of
+    /// `Options::links`. Empty when the download doesn't use several adapters (MultiLink off,
+    /// fewer than two usable adapters, FTP).
+    pub fn link_stats(&self) -> Vec<crate::multilink::LinkStat> {
+        self.shared
+            .links
+            .get()
+            .map(|l| l.stats())
+            .unwrap_or_default()
     }
 
     pub fn cancel(&self) {
@@ -1101,6 +1129,8 @@ struct Shared {
     /// Bytes received and claimed but not yet written, in the connections' buffers: shown as
     /// downloaded (they are), but never saved as such.
     held: std::sync::atomic::AtomicU64,
+    /// NetGuard MultiLink: the adapters this download goes through, once it has built them.
+    links: std::sync::OnceLock<Arc<crate::multilink::Links>>,
 }
 
 impl Shared {
@@ -1216,6 +1246,9 @@ struct Ctx {
     web_page_ok: bool,
     /// An FTP download's server and its idle sessions (else HTTP through `client`).
     ftp: Option<Arc<crate::ftp::Site>>,
+    /// NetGuard MultiLink: the adapters the connections are placed on (else `client` carries
+    /// them all).
+    links: Option<Arc<crate::multilink::Links>>,
 }
 
 /// An answer's body coming in: an HTTP response, or an FTP transfer.
@@ -1479,6 +1512,52 @@ fn client(
         .build()?)
 }
 
+/// NetGuard MultiLink: a client for each of `opts.links` (each bound to its adapter, as `client`
+/// binds the download's own), to place the connections on. None when MultiLink is off or fewer
+/// than two adapters can be used (an adapter that is gone, or that can't reach this address,
+/// is left out and said in the event log): the download then goes through `opts.route` alone.
+fn link_set(
+    opts: &Options,
+    url: &Url,
+    as_get: &AsGet,
+    shared: &Shared,
+) -> Option<Arc<crate::multilink::Links>> {
+    let bound: Vec<&net::Route> = opts
+        .links
+        .iter()
+        .filter(|r| matches!(r, net::Route::Bound(_)))
+        .collect();
+    if bound.len() < 2 {
+        return None;
+    }
+    let seen = shared.seen.get_or_init(Default::default).clone();
+    let mut built = Vec::new();
+    for route in bound {
+        let label = route.label().unwrap_or_default().to_owned();
+        let one = Options {
+            route: route.clone(),
+            links: Vec::new(),
+            ..opts.clone()
+        };
+        match client(&one, url, as_get, &seen) {
+            Ok(c) => built.push((label, route.clone(), c)),
+            Err(e) => shared.event(format!("MultiLink: {label} can't be used: {e}")),
+        }
+    }
+    if built.len() < 2 {
+        shared.event(
+            "MultiLink: fewer than two usable networks; downloading through one",
+        );
+        return None;
+    }
+    let names: Vec<&str> = built.iter().map(|(l, ..)| l.as_str()).collect();
+    let list = names.join(", ");
+    shared.event(format!("MultiLink: downloading through {list}"));
+    let links = Arc::new(crate::multilink::Links::new(built));
+    let _ = shared.links.set(links.clone());
+    Some(links)
+}
+
 /// Runs a download body and records its final state.
 async fn run(
     body: impl Future<Output = Result<Outcome, Error>>,
@@ -1663,6 +1742,7 @@ async fn run_fresh(
         saved.checksum = checksum.clone();
         saved.final_get = opts.post.is_some() && post.is_none();
         saved.asked_as_mdm = asked_as_mdm;
+        let links = link_set(&opts, &final_url, &as_get, shared);
         let ctx = Arc::new(Ctx {
             client: client0.clone(),
             validators: Mutex::new(validators),
@@ -1688,6 +1768,7 @@ async fn run_fresh(
             as_get,
             web_page_ok: expects_web_page(&dest, content_type.as_deref()),
             ftp: None,
+            links,
         });
         match segmented(ctx, saved, Some(Body::Http(resp))).await {
             Ok(()) => size,
@@ -1882,6 +1963,7 @@ async fn run_fresh_ftp(
             as_get: AsGet::default(),
             web_page_ok: true,
             ftp: Some(site.clone()),
+            links: None,
         });
         match segmented(ctx, saved, Some(first)).await {
             Ok(()) => size,
@@ -2017,6 +2099,11 @@ async fn run_resume(
     let (dest, size) = (saved.dest.clone(), saved.size);
     let checksum = opts.checksum.clone().or_else(|| saved.checksum.clone());
     let web_page_ok = expects_web_page(&dest, saved.content_type.as_deref());
+    let links = if ftp.is_none() {
+        link_set(&opts, &url, &as_get, &shared)
+    } else {
+        None
+    };
     let ctx = Arc::new(Ctx {
         client,
         validators: Mutex::new({
@@ -2049,6 +2136,7 @@ async fn run_resume(
         as_get,
         web_page_ok,
         ftp,
+        links,
     });
     let stamp = ctx
         .opts
@@ -2801,6 +2889,10 @@ async fn worker(ctx: Arc<Ctx>, id: WorkerId, mut first: Option<Body>) -> Result<
                 Err(Error::NoRanges)
             };
         }
+        // MultiLink: this connection goes on the adapter that should carry the next one. Held
+        // while it fetches, released before any waiting for a retry.
+        let lease = ctx.links.as_ref().map(|l| l.lease());
+        let link = lease.as_ref().map(crate::multilink::Lease::index);
         let whole = first.is_some();
         // Re-fetch the last few bytes already on disk and compare them before going on.
         let overlap = if first.is_some() {
@@ -2813,12 +2905,29 @@ async fn worker(ctx: Arc<Ctx>, id: WorkerId, mut first: Option<Body>) -> Result<
             Some(_) => Err(Error::BadRange(
                 "probe segment no longer starts at 0".into(),
             )),
-            None => request(&ctx, &target, a.from - overlap, a.to).await,
+            None => request(&ctx, &target, a.from - overlap, a.to, link).await,
         };
         let result = match result {
-            Ok(body) => receive(&ctx, id, body, a.from, a.to, overlap, whole).await,
+            Ok(body) => receive(&ctx, (id, link), body, a.from, a.to, overlap, whole).await,
             Err(e) => Err(e),
         };
+        // MultiLink: what this adapter just did. After repeated failures it rests and the others
+        // carry the download; a request that worked brings it back.
+        if let (Some(links), Some(i)) = (&ctx.links, link) {
+            match &result {
+                Ok(_) => links.succeeded(i),
+                Err(e) if e.counts_against_link() => {
+                    if links.failed(i) {
+                        ctx.shared.event(format!(
+                            "MultiLink: {} keeps failing; the other networks carry on",
+                            links.label(i)
+                        ));
+                    }
+                }
+                Err(_) => {}
+            }
+        }
+        drop(lease);
         match result {
             Ok(Some(end)) => {
                 failures = 0;
@@ -2859,7 +2968,10 @@ async fn worker(ctx: Arc<Ctx>, id: WorkerId, mut first: Option<Body>) -> Result<
                 // others fill the cap. Below it the server most likely still counts a connection
                 // of ours that just closed (a shed or a split reconnects at once): retry as usual
                 // (benchmark 2026-10-29: retiring here left 50 MiB on one connection for 12 s).
+                // A MultiLink adapter that can't connect isn't the host's connection limit.
+                let adapter_trouble = link.is_some() && e.counts_against_link();
                 if e.refused()
+                    && !adapter_trouble
                     && others
                     && let Some(limits) = &ctx.opts.host_limits
                 {
@@ -2926,7 +3038,13 @@ async fn worker(ctx: Arc<Ctx>, id: WorkerId, mut first: Option<Body>) -> Result<
 
 /// `GET` bytes `[from, to)`; checks the server returned exactly that range of the same file.
 /// FTP: `REST from` and `RETR`.
-async fn request(ctx: &Ctx, target: &Target, from: u64, to: u64) -> Result<Body, Error> {
+async fn request(
+    ctx: &Ctx,
+    target: &Target,
+    from: u64,
+    to: u64,
+    link: Option<usize>,
+) -> Result<Body, Error> {
     if let Some(site) = &ctx.ftp {
         return match cancellable(&ctx.cancel, site.open_at(from, Some(ctx.size))).await {
             Ok(t) => {
@@ -2952,8 +3070,13 @@ async fn request(ctx: &Ctx, target: &Target, from: u64, to: u64) -> Result<Body,
         .unwrap()
         .if_range(target.url.host_str())
         .and_then(|v| HeaderValue::from_str(v).ok());
+    // Through the adapter this connection was placed on (MultiLink), else the download's client.
+    let http = match (&ctx.links, link) {
+        (Some(links), Some(i)) => links.client(i),
+        _ => &ctx.client,
+    };
     let mut req = build(
-        &ctx.client,
+        http,
         target.url.clone(),
         target.post.as_ref(),
         &target.headers,
@@ -3083,7 +3206,8 @@ fn expects_web_page(dest: &Path, content_type: Option<&str>) -> bool {
 /// flushed), so a split can never fall inside data this connection has already received.
 async fn receive(
     ctx: &Ctx,
-    id: WorkerId,
+    // The connection, and the MultiLink adapter it goes through (if any).
+    (id, link): (WorkerId, Option<usize>),
     mut body: Body,
     from: u64,
     to: u64,
@@ -3193,6 +3317,9 @@ async fn receive(
                 buf.extend_from_slice(&chunk[..n as usize]);
                 ctx.shared.held.fetch_add(n, Ordering::Relaxed);
                 received += n;
+                if let (Some(links), Some(i)) = (&ctx.links, link) {
+                    links.record(i, n);
+                }
                 if checked.elapsed() >= Duration::from_millis(500) {
                     checked = std::time::Instant::now();
                     let on_net = started.elapsed().saturating_sub(on_disk);
@@ -3264,7 +3391,9 @@ fn note_best(ctx: &Ctx, received: u64, on_net: Duration) {
 fn should_shed(ctx: &Ctx, id: WorkerId, speed: u64, elapsed: Duration, at: u64) -> bool {
     let limited = ctx.shared.limiter.get().is_some()
         || ctx.opts.global.as_ref().is_some_and(|g| g.get().is_some());
-    if !ctx.opts.shed_slow || limited || elapsed < SHED_GRACE {
+    // With MultiLink the adapters differ in speed on purpose: a connection on a slower adapter
+    // is not "slow for this server" and must not be reconnected again and again.
+    if !ctx.opts.shed_slow || limited || ctx.links.is_some() || elapsed < SHED_GRACE {
         return false;
     }
     let best = ctx.shared.best_speed.load(Ordering::Relaxed);

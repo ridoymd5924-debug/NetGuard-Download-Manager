@@ -130,6 +130,8 @@ enum Cmd {
     LimiterOn,
     LimiterOff,
     LimiterSettings,
+    /// Downloads → MultiLink...: download over several network adapters at once.
+    MultiLink,
     /// Downloads → Scheduler (also the toolbar button).
     Scheduler,
     /// Downloads → Options (also the toolbar button).
@@ -523,6 +525,8 @@ pub struct App {
     complete: Vec<Complete>,
     settings: Settings,
     speed_settings: Option<dialogs::SpeedSettings>,
+    /// Downloads → MultiLink: the window that turns it on, picks the networks and shows them.
+    multilink_dlg: Option<crate::multilinkdlg::MultiLinkDialog>,
     scheduler: Option<crate::scheduler::Scheduler>,
     options: Option<crate::options::OptionsDialog>,
     /// Downloads to finish off once stopped: Download File Info was cancelled after an early
@@ -1131,6 +1135,7 @@ impl App {
             complete: Vec::new(),
             settings,
             speed_settings: None,
+            multilink_dlg: None,
             scheduler: None,
             options: None,
             category_dlg: None,
@@ -2512,11 +2517,21 @@ impl App {
             }
         }
         let ua = self.settings.user_agent.trim();
+        // NetGuard MultiLink: the networks this download goes over at once (two or more), the
+        // first request going through the first of them; else the one route, as before.
+        let adapters = crate::netwatch::adapters();
+        let links = self.settings.multilink_routes(&adapters);
+        let combined = links.len() >= 2;
         let opts = Options {
             max_connections: self.settings.connections_for(url),
             proxy: self.settings.proxy_for(context),
             dns: self.settings.dns(),
-            route: self.route.clone(),
+            route: if combined {
+                links[0].clone()
+            } else {
+                self.route.clone()
+            },
+            links: if combined { links } else { Vec::new() },
             // Through a debrid account when one takes this host (#44).
             unlocker: self.debrid_route().unlocker(url, direct),
             global: Some(self.global.clone()),
@@ -5296,6 +5311,14 @@ impl App {
             Cmd::LimiterSettings => {
                 self.speed_settings = Some(dialogs::SpeedSettings::new(&self.settings));
             }
+            Cmd::MultiLink => {
+                if self.multilink_dlg.is_none() {
+                    self.multilink_dlg =
+                        Some(crate::multilinkdlg::MultiLinkDialog::new(&self.settings));
+                } else {
+                    dialogs::raise(ctx, dialogs::dialog_viewport("multilink"));
+                }
+            }
             Cmd::Find => {
                 if self.find.is_none() {
                     self.find = Some(crate::find::Find::new(self.last_find.as_ref()));
@@ -5794,6 +5817,8 @@ impl App {
                         I("S&ettings...", Cmd::LimiterSettings, true, false),
                     ],
                 ),
+                // NetGuard's: one download over several network adapters at once.
+                I("&MultiLink...", Cmd::MultiLink, true, false),
                 Sep,
                 I("&Options", Cmd::Options, true, false),
             ],
@@ -8554,6 +8579,27 @@ impl App {
                     self.settings.global_only_active = c.only_active;
                     self.speed_settings = None;
                     self.apply_speed_limit();
+                    self.dirty = true;
+                }
+            }
+        }
+        if let Some(d) = &mut self.multilink_dlg {
+            // What the downloads running now carry through each network.
+            let mut running = Vec::new();
+            for item in &self.items {
+                if let Some(model::Job::File(dl)) = item.live.as_ref().map(|l| &l.dl) {
+                    running.push(dl.link_stats());
+                }
+            }
+            let live = crate::multilinkdlg::merge(running);
+            let pinned = !self.settings.net_adapter.trim().is_empty();
+            match d.show(ctx, pinned, &live) {
+                Outcome::Open => {}
+                Outcome::Closed => self.multilink_dlg = None,
+                Outcome::Done(c) => {
+                    self.settings.multilink = c.on;
+                    self.settings.multilink_adapters = c.adapters;
+                    self.multilink_dlg = None;
                     self.dirty = true;
                 }
             }

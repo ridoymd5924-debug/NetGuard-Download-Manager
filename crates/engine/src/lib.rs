@@ -7,6 +7,7 @@ pub mod ftp;
 pub mod hosts;
 mod html;
 pub mod limiter;
+pub mod multilink;
 pub mod naming;
 pub mod net;
 pub mod pac;
@@ -24,6 +25,7 @@ pub use download::{
     Destination, Download, Error, Event, FileHook, KeptAnswer, NetKind, Options, Outcome,
     ProbeInfo, Proxy, Request, Snapshot, fetch, http_client, probe, probe_kept, supported,
 };
+pub use multilink::LinkStat;
 pub use net::{NetError, Route};
 pub use server::Server;
 pub use sites::Refusal;
