@@ -69,7 +69,9 @@ impl Link {
         if elapsed >= SAMPLE {
             let now = self.bytes.load(Ordering::Relaxed);
             let rate = now.saturating_sub(s.bytes) as f64 / elapsed.as_secs_f64();
-            s.speed = if s.speed <= 0.0 {
+            s.speed = if rate == 0.0 {
+                0.0
+            } else if s.speed <= 0.0 {
                 rate
             } else {
                 SMOOTH * rate + (1.0 - SMOOTH) * s.speed

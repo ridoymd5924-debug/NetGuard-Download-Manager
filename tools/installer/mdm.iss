@@ -9,7 +9,7 @@
 ; Windows Credential Manager (misterdownloadmanager --forget-sign-ins).
 
 #ifndef AppVersion
-  #define AppVersion "0.5.2"
+  #define AppVersion "1.0.0"
 #endif
 #define AppName "NetGuard Download Manager"
 #define AppExe "netguard.exe"

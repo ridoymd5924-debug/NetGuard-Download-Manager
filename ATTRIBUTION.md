@@ -2,7 +2,7 @@
 
 ## Origin
 
-NetGuard Download Manager is a fork of **Mister Download Manager 0.5.2**
+NetGuard Download Manager is a fork of **Mister Download Manager 1.0.0**
 (<https://github.com/anefzaoui/misterdownloadmanager>), Copyright (C) 2026 **Ahmed Nefzaoui**,
 released under the GNU General Public License, version 3 or later. This fork keeps that licence
 (see `LICENSE`) and the original copyright notices; it changes the product's name, logo, colour

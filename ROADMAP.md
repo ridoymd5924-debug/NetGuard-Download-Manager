@@ -1,11 +1,11 @@
 # Roadmap
 
-> **NetGuard Download Manager** is a fork of Mister Download Manager 0.5.2 (Ahmed Nefzaoui, GPL-3.0-or-later).
+> **NetGuard Download Manager** is a fork of Mister Download Manager 1.0.0 (Ahmed Nefzaoui, GPL-3.0-or-later).
 > The entries below are the original project's history, with the product's name changed. This fork's
 > first release changes the name, logo, colour theme and distribution (Windows only), and
 > switches the updater off: see [README.md](README.md) and [ATTRIBUTION.md](ATTRIBUTION.md).
 
-What's done for version 0.5.2, what's being built, and what's planned. Each item links to its
+What's done for version 1.0.0, what's being built, and what's planned. Each item links to its
 issue, where the details and the discussion are. Released changes are in
 [CHANGELOG.md](CHANGELOG.md). Ideas and bug reports are welcome in
 [Issues](https://github.com/ridoymd5924-debug/NetGuard-Download-Manager/issues).
@@ -436,7 +436,7 @@ Everything below ships together, in version 0.5.0.
   docs, the README and the website brought up to date
   ([#186](https://github.com/ridoymd5924-debug/NetGuard-Download-Manager/issues/186))
 
-## Version 0.5.2
+## Version 1.0.0
 
 Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
