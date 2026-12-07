@@ -45,7 +45,7 @@ know classic download managers expect, and it runs on Windows 10 and 11.
       <sub><b>Built-in Video Downloader</b><br>One-click yt-dlp & ffmpeg setup to grab videos up to 4K from YouTube and 1,000+ sites.</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/images/video-button.jpg" alt="Browser Video Download Overlay Button" width="420"><br>
+      <img src="docs/images/video-button.png" alt="Browser Video Download Overlay Button" width="420"><br>
       <sub><b>Browser Video Overlay</b><br>Floating "Download video" button directly over web video players.</sub>
     </td>
   </tr>
@@ -62,7 +62,7 @@ know classic download managers expect, and it runs on Windows 10 and 11.
 </table>
 
 <p align="center">
-  <img src="docs/images/video-button.jpg" alt="Browser Video Download Overlay Button" width="760"><br>
+  <img src="docs/images/video-button.png" alt="Browser Video Download Overlay Button" width="420"><br>
   <sub><b>Browser Integration Overlay</b> — Floating "Download video" button directly over web video players.</sub>
 </p>
 
