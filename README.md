@@ -22,6 +22,47 @@ several parts at once, resumes them after a crash or a dropped connection, catch
 your browser, and downloads videos, galleries and torrents. It is laid out the way people who
 know classic download managers expect, and it runs on Windows 10 and 11.
 
+<p align="center">
+  <img src="docs/images/main-window.png" alt="NetGuard Download Manager Main Window" width="850">
+</p>
+
+## Screenshots
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/download-progress.png" alt="Multi-connection Download Progress" width="400"><br>
+      <sub><b>Multi-Connection Progress & Server Info</b><br>Live segment tracking, server country & RTT, and automatic per-host connection caps.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/multilink.png" alt="NetGuard MultiLink" width="400"><br>
+      <sub><b>NetGuard MultiLink</b><br>Combine multiple network adapters (e.g., Ethernet + Wi-Fi / USB tether) for a single download.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/video-setup.png" alt="Video Downloader Setup" width="400"><br>
+      <sub><b>Built-in Video Downloader</b><br>One-click yt-dlp & ffmpeg setup to grab videos up to 4K from YouTube and 1,000+ sites.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/video-button.jpg" alt="Browser Video Download Overlay Button" width="420"><br>
+      <sub><b>Browser Video Overlay</b><br>Floating "Download video" button directly over web video players.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/extension-popup.png" alt="NetGuard Browser Extension Popup" width="280"><br>
+      <sub><b>Browser Extension Popup</b><br>Catch browser downloads, toggle proxy/VPN routing, send to a remote server, and manage site exclusions.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/languages.png" alt="86 Languages Support" width="310"><br>
+      <sub><b>86 Languages Included</b><br>Searchable language picker including Bangla, Arabic, and more out of the box.</sub>
+    </td>
+  </tr>
+</table>
+
 ## Download
 
 Go to the [**Releases** page](https://github.com/ridoymd5924-debug/NetGuard-Download-Manager/releases)
@@ -47,6 +88,8 @@ program, choose **More info → Run anyway** (the releases are not code-signed y
 
 - **Speeds up every download** by fetching parts of the file at the same time, and keeps
   re-balancing until the last byte.
+- **NetGuard MultiLink** combines multiple independent network adapters (such as Ethernet and
+  Wi-Fi or USB tethering) to download resumable files simultaneously.
 - **Resumes** after a crash, a restart or a dropped connection, without starting over.
 - **Catches downloads from Firefox, Chrome, Edge, Brave, Opera and Vivaldi** through the browser
   extension, and gives them back to the browser when NetGuard isn't running.
@@ -102,39 +145,3 @@ the classic ones.
 
 Requires Windows, [Rust](https://rustup.rs) stable 1.95 or later (the MSVC toolchain), and
 `git` (some dependencies come from Git repositories).
-
-```
-cargo build --release
-cargo test --workspace
-```
-
-This makes `misterdownloadmanager.exe` (the app), `misterdownloadmanager-cli.exe` (the command
-line), `misterdownloadmanager-mcp.exe` (the MCP server) and `misterdownloadmanager-nmhost.exe`
-(the browser host) in `target\release\`. The file names are kept from the original program so
-that browser integration, settings and scripts stay compatible; the program itself, its windows,
-the installer and its shortcuts all say NetGuard Download Manager.
-
-**The installer and zips:** install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run
-`tools\installer\build.ps1`. The files appear in `target\dist\`.
-
-**On GitHub:** a pushed tag such as `v0.5.2` (matching `version` in `Cargo.toml`) runs the
-[Release workflow](.github/workflows/release.yml), which builds the Windows installer, the zips
-and the extensions and publishes them as a GitHub release. You can also run it by hand from the
-**Actions** tab to get the files as workflow artifacts without publishing.
-The [CI workflow](.github/workflows/ci.yml) checks formatting, lints and tests on Windows for
-every push to `main` and every pull request.
-
-Browser integration from a build: register the native messaging host with
-`target\release\misterdownloadmanager-nmhost.exe --register` (undo with `--unregister`), then in
-`chrome://extensions` or `edge://extensions` turn on Developer mode, **Load unpacked** and pick
-the `extension/` folder.
-
-More: [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ·
-[ROADMAP.md](ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md)
-
-## Help and bug reports
-
-The user guide is in [`docs/`](docs/README.md). Bug reports and ideas are welcome in
-[Issues](https://github.com/ridoymd5924-debug/NetGuard-Download-Manager/issues/new/choose):
-**Help → Report a problem** in the app fills in your version and system. Security problems:
-see [SECURITY.md](SECURITY.md).
