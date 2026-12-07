@@ -83,11 +83,7 @@ fn best_from_sums(sums: &str) -> Option<(String, [u8; 32])> {
 /// Extract `YYYYMMDD` from a dated BtbN tag such as `autobuild-2026-11-04-12-53`.
 fn tag_date(tag: &str) -> Option<String> {
     let rest = tag.strip_prefix("autobuild-")?;
-    let digits: String = rest
-        .chars()
-        .take(10)
-        .filter(char::is_ascii_digit)
-        .collect();
+    let digits: String = rest.chars().take(10).filter(char::is_ascii_digit).collect();
     (digits.len() == 8).then_some(digits)
 }
 
