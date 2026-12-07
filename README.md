@@ -22,11 +22,6 @@ several parts at once, resumes them after a crash or a dropped connection, catch
 your browser, and downloads videos, galleries and torrents. It is laid out the way people who
 know classic download managers expect, and it runs on Windows 10 and 11.
 
-NetGuard is a fork of [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager)
-0.5.2 by Ahmed Nefzaoui. It changes the name, the logo, the colour theme and the distribution
-(Windows only); the download engine and every feature are the original's. See
-[Credits and licence](#credits-and-licence).
-
 ## Download
 
 Go to the [**Releases** page](https://github.com/ridoymd5924-debug/NetGuard-Download-Manager/releases)
