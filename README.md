@@ -45,8 +45,8 @@ know classic download managers expect, and it runs on Windows 10 and 11.
       <sub><b>Built-in Video Downloader</b><br>One-click yt-dlp & ffmpeg setup to grab videos up to 4K from YouTube and 1,000+ sites.</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/images/video-button.png" alt="Browser Video Download Overlay Button" width="420"><br>
-      <sub><b>Browser Video Overlay</b><br>Floating "Download video" button directly over web video players.</sub>
+      <img src="docs/images/themes.png" alt="Built-in and Custom Themes" width="280"><br>
+      <sub><b>Built-in & Custom Themes</b><br>Switch between NetGuard, Classic, Native, High contrast, Metro, Adwaita, Breeze, Aero, Aqua, or load your own theme file.</sub>
     </td>
   </tr>
   <tr>
