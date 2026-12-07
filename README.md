@@ -28,8 +28,6 @@ know classic download managers expect, and it runs on Windows 10 and 11.
 
 ## Screenshots
 
-## Screenshots
-
 <table>
   <tr>
     <td align="center" width="50%">
@@ -62,6 +60,11 @@ know classic download managers expect, and it runs on Windows 10 and 11.
     </td>
   </tr>
 </table>
+
+<p align="center">
+  <img src="docs/images/video-button.jpg" alt="Browser Video Download Overlay Button" width="760"><br>
+  <sub><b>Browser Integration Overlay</b> — Floating "Download video" button directly over web video players.</sub>
+</p>
 
 ## Download
 
