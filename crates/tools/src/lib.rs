@@ -28,6 +28,8 @@ use sha2::{Digest, Sha256};
 const YTDLP_KEY: &str = include_str!("../keys/yt-dlp.asc");
 /// Where releases come from.
 const RELEASES: &str = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest";
+/// GitHub web URL that redirects to the latest yt-dlp release tag (no API rate limit).
+const LATEST_PAGE: &str = "https://github.com/yt-dlp/yt-dlp/releases/latest";
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -284,7 +286,7 @@ async fn fetch_verified_once(
     progress: Option<&update::Progress>,
 ) -> Result<(), Error> {
     use mdm_engine::verify::{Algo, Hash};
-    let url = url::Url::parse(url).map_err(|e| Error::BadRelease(e.to_string()))?;
+    let parsed = url::Url::parse(url).map_err(|e| Error::BadRelease(e.to_string()))?;
     let opts = mdm_engine::Options {
         checksum: Some(Hash {
             algo: Algo::Sha256,
@@ -292,7 +294,7 @@ async fn fetch_verified_once(
         }),
         ..net.clone()
     };
-    let got = mdm_engine::fetch(url, path, opts, |done, total| {
+    let got = mdm_engine::fetch(parsed, path, opts, |done, total| {
         if let Some(p) = progress {
             use std::sync::atomic::Ordering::Relaxed;
             p.got.store(done, Relaxed);
@@ -312,8 +314,59 @@ async fn fetch_verified_once(
             forget();
             Err(Error::BadChecksum)
         }
-        Err(e) => Err(Error::Download(e.to_string())),
+        Err(engine_err) => {
+            // Clear stale state and fall back to a single-connection download
+            // (avoids HTTP 403 on GitHub's signed release asset URLs).
+            forget();
+            if fetch_direct(url, path, net, progress).await.is_ok() {
+                if sha256_of(path)? == expected {
+                    return Ok(());
+                }
+                forget();
+                return Err(Error::BadChecksum);
+            }
+            forget();
+            Err(Error::Download(engine_err.to_string()))
+        }
     }
+}
+
+/// Single-connection fallback download used when the multi-connection engine is rejected.
+async fn fetch_direct(
+    url: &str,
+    path: &Path,
+    net: &mdm_engine::Options,
+    progress: Option<&update::Progress>,
+) -> Result<(), Error> {
+    use std::io::Write;
+    use std::sync::atomic::Ordering::Relaxed;
+
+    let builder = mdm_engine::net::client_builder(&net.dns, &net.route, url)?;
+    let client = builder
+        .user_agent(USER_AGENT)
+        .connect_timeout(CONNECT_TIMEOUT)
+        .build()?;
+    let mut response = client.get(url).send().await?;
+    let status = response.status();
+    if !status.is_success() {
+        return Err(Error::Status(status.as_u16()));
+    }
+    let total = response.content_length().unwrap_or(0);
+    if let Some(p) = progress {
+        p.got.store(0, Relaxed);
+        p.total.store(total, Relaxed);
+    }
+    let mut file = std::fs::File::create(path)?;
+    let mut done = 0u64;
+    while let Some(chunk) = response.chunk().await? {
+        file.write_all(&chunk)?;
+        done += chunk.len() as u64;
+        if let Some(p) = progress {
+            p.got.store(done, Relaxed);
+        }
+    }
+    file.flush()?;
+    Ok(())
 }
 
 /// The SHA-256 of the file at `path`.
@@ -376,6 +429,54 @@ struct Asset {
     browser_download_url: String,
 }
 
+struct ResolvedRelease {
+    tag: String,
+    sums_url: String,
+    sig_url: String,
+    exe_url: String,
+}
+
+/// Resolve the latest yt-dlp tag and asset URLs via GitHub's redirect page (no API rate limit),
+/// falling back to the GitHub API if needed.
+async fn latest_ytdlp_release(client: &reqwest::Client) -> Result<ResolvedRelease, Error> {
+    let asset = ytdlp_asset();
+    if let Ok(resp) = client.head(LATEST_PAGE).send().await
+        && resp.status().is_success()
+        && let Some((_, rest)) = resp.url().as_str().rsplit_once("/releases/tag/")
+    {
+        let tag = rest.split(['/', '?', '#']).next().unwrap_or_default();
+        if !tag.is_empty() {
+            let base = format!("https://github.com/yt-dlp/yt-dlp/releases/download/{tag}");
+            return Ok(ResolvedRelease {
+                tag: tag.to_owned(),
+                sums_url: format!("{base}/SHA2-256SUMS"),
+                sig_url: format!("{base}/SHA2-256SUMS.sig"),
+                exe_url: format!("{base}/{asset}"),
+            });
+        }
+    }
+    let body = get_bytes(client, RELEASES).await?;
+    let release: Release =
+        serde_json::from_slice(&body).map_err(|e| Error::BadRelease(e.to_string()))?;
+    let url = |name: &str| {
+        release
+            .assets
+            .iter()
+            .find(|a| a.name == name)
+            .map(|a| a.browser_download_url.clone())
+            .ok_or_else(|| Error::Missing(name.to_owned()))
+    };
+    let sums_url = url("SHA2-256SUMS")?;
+    let sig_url = url("SHA2-256SUMS.sig")?;
+    let exe_url = url(asset)?;
+    Ok(ResolvedRelease {
+        tag: release.tag_name,
+        sums_url,
+        sig_url,
+        exe_url,
+    })
+}
+
 /// Install the latest yt-dlp release into `dir` unless the installed one is as new, the program
 /// downloaded with NetGuard's engine (`net`), counted into `progress`. Returns what is installed
 /// afterwards.
@@ -388,49 +489,45 @@ pub async fn install_latest(
     if let Some(mine) = chosen::chosen(dir, chosen::Helper::YtDlp) {
         return Ok(mine);
     }
-    let builder = mdm_engine::net::client_builder(&net.dns, &net.route, RELEASES)?;
+    let builder = mdm_engine::net::client_builder(&net.dns, &net.route, LATEST_PAGE)?;
     let client = release_client(builder)?;
-    let body = get_bytes(&client, RELEASES).await?;
-    let release: Release =
-        serde_json::from_slice(&body).map_err(|e| Error::BadRelease(e.to_string()))?;
+    let release = latest_ytdlp_release(&client).await?;
     if let Some(current) = own_ytdlp(dir)
-        && !newer(&release.tag_name, &current.version)
+        && !newer(&release.tag, &current.version)
     {
         return Ok(current); // never the same again, never older
     }
-    let url = |name: &str| {
-        release
-            .assets
-            .iter()
-            .find(|a| a.name == name)
-            .map(|a| a.browser_download_url.clone())
-            .ok_or_else(|| Error::Missing(name.to_owned()))
-    };
     let sums = signed_list(
         &client,
-        &url("SHA2-256SUMS")?,
-        &url("SHA2-256SUMS.sig")?,
+        &release.sums_url,
+        &release.sig_url,
         signed_by_ytdlp,
     )
     .await?;
     let asset = ytdlp_asset();
     let expected =
         sum_for(&sums, asset).ok_or_else(|| Error::Missing(format!("checksum for {asset}")))?;
-    let exe_url = url(asset)?;
     let root = dir.join("yt-dlp");
     std::fs::create_dir_all(&root)?;
     // Named by its checksum: one release's cut-off download resumes, never another's.
     let download = root.join(format!("yt-dlp-{}.download", hex::encode(&expected[..8])));
-    fetch_verified(&exe_url, &download, expected, net, progress).await?;
+    fetch_verified(&release.exe_url, &download, expected, net, progress).await?;
     let program = std::fs::read(&download)?;
     let _ = std::fs::remove_file(&download);
     if Sha256::digest(&program).as_slice() != expected {
         return Err(Error::BadChecksum);
     }
     #[cfg(target_os = "macos")]
-    return macos::put_folder(dir, &release.tag_name, &program);
+    return macos::put_folder(dir, &release.tag, &program);
     #[cfg(not(target_os = "macos"))]
-    put(dir, "yt-dlp", &release.tag_name, asset, &program, &exe_url)
+    put(
+        dir,
+        "yt-dlp",
+        &release.tag,
+        asset,
+        &program,
+        &release.exe_url,
+    )
 }
 
 /// Install verified `program` as `version` of `tool` (`dir/<tool>/<version>/<asset>`) and make it
